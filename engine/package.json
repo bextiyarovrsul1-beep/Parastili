@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "node serve.mjs",
     "render": "node render-node-canvas.mjs",
-    "remotion:build": "remotion bundle src/main.js --output=dist/bundle.js --webpack-override=webpack.remotion.js",
-    "remotion:render": "remotion render dist/bundle.js story out/dieselgate_remotion.mp4 --concurrency=2 --gl=swiftshader --codec=h264 --crf=20"
+    "remotion:build": "",
+    "remotion:render": "remotion render src/remotion-entry.tsx dieselgate out/dieselgate_remotion.mp4 --concurrency=2 --gl=swiftshader --codec=h264 --crf=20"
   },
   "dependencies": {
     "canvas": "^3.2.5",
@@ -15,10 +15,10 @@
     "three": "^0.160.0"
   },
   "devDependencies": {
-    "remotion": "^4.0.0",
-    "@remotion/cli": "^4.0.0",
-    "@remotion/renderer": "^4.0.0",
     "@remotion/bundler": "^4.0.0",
-    "@remotion/player": "^4.0.0"
+    "@remotion/cli": "^4.0.0",
+    "@remotion/player": "^4.0.0",
+    "@remotion/renderer": "^4.0.0",
+    "remotion": "^4.0.0"
   }
 }

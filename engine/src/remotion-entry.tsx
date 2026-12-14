@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useVideoConfig, interpolate } from 'remotion';
-import * as THREE from 'three';
+import { useVideoConfig, interpolate, registerRoot } from 'remotion';
 import { loadStory, render, initStory } from './main';
 
 interface StoryProps {
@@ -8,6 +7,8 @@ interface StoryProps {
   to?: number;
 }
 
+// The Root component that Remotion will render
+// This component uses useVideoConfig to get video dimensions and frame info
 export const Story: React.FC<StoryProps> = ({ from = 0, to = 84.1 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { fps, width, height, durationInFrames } = useVideoConfig();
@@ -70,4 +71,8 @@ export const Story: React.FC<StoryProps> = ({ from = 0, to = 84.1 }) => {
   );
 };
 
-export default Story;
+// Register the root component for Remotion CLI
+// This must be called at the top level of the entry file
+registerRoot(Story, {
+  name: 'dieselgate',
+});

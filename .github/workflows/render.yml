@@ -61,6 +61,9 @@ jobs:
             libpango-1.0-0 \
             libcairo2 \
             libatspi2.0-0 \
+            libgl1 \
+            libglx-mesa0 \
+            libgl1-mesa-dri \
             xvfb
 
       - name: Install Node dependencies
@@ -147,7 +150,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.STORY_NAME }}-video
-          path: ../stories/${{ env.STORY_NAME }}/out/${{ env.STORY_NAME }}_final.mp4
+          path: stories/${{ env.STORY_NAME }}/out/${{ env.STORY_NAME }}_final.mp4
           retention-days: 30
 
       - name: Upload render logs
@@ -156,25 +159,6 @@ jobs:
         with:
           name: ${{ env.STORY_NAME }}-logs
           path: |
-            ../stories/${{ env.STORY_NAME }}/out/*.mp4
-            ../stories/${{ env.STORY_NAME }}/out/frames/
+            stories/${{ env.STORY_NAME }}/out/*.mp4
+            stories/${{ env.STORY_NAME }}/out/frames/
           retention-days: 7
-
-  # Optional: Test job for PR validation
-  test:
-    name: Test build only
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: engine/package-lock.json
-      - name: Install deps
-        working-directory: ./engine
-        run: npm ci
-      - name: Typecheck / Lint
-        working-directory: ./engine
-        run: npx tsc --noEmit || true

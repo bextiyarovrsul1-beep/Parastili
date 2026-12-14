@@ -77,7 +77,7 @@ jobs:
 
       - name: Render video with Remotion (WebGL + swiftshader)
         working-directory: ./engine
-        run: remotion render src/remotion-entry.tsx dieselgate out/dieselgate_remotion.mp4 --concurrency=2 --gl=swiftshader --codec=h264 --crf=20 --input-props='{"from":${FROM},"to":${TO}}'
+        run: npx remotion render src/remotion-entry.tsx dieselgate out/dieselgate_remotion.mp4 --concurrency=2 --gl=swiftshader --codec=h264 --crf=20 --input-props='{"from":${FROM},"to":${TO}}'
 
       - name: Verify rendered video
         run: |

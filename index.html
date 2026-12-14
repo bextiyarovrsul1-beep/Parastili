@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>para-stili preview</title>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #000; }
+    canvas { display: block; }
+    #overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+    #ui { position: absolute; left: 10px; top: 10px; color: #fff; font-family: monospace; font-size: 14px; z-index: 10; pointer-events: none; }
+    #controls { position: absolute; left: 10px; bottom: 10px; color: #fff; font-family: monospace; font-size: 14px; z-index: 10; }
+    button { margin: 2px; padding: 4px 8px; background: #333; color: #fff; border: 1px solid #555; cursor: pointer; }
+    button:hover { background: #555; }
+    input[type=range] { width: 200px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <canvas id="overlay" width="1920" height="1080"></canvas>
+  <div id="ui">Time: <span id="time">0.00</span> / <span id="dur">0</span> | Frame: <span id="frame">0</span></div>
+  <div id="controls">
+    <button id="play">Play</button>
+    <button id="pause">Pause</button>
+    <button id="restart">Restart</button>
+    <input type="range" id="scrub" min="0" max="100" value="0" step="0.1">
+    <span id="speed">1.0x</span>
+    <button id="slower">-</button>
+    <button id="faster">+</button>
+  </div>
+  <script type="module">
+    // Make THREE available globally for modules that need it
+    window.THREE = window.THREE || {};
+    
+    import { loadStory, render } from './engine/src/main.js';
+
+    const storyName = new URLSearchParams(window.location.search).get('story') || 'dieselgate';
+    const storyPath = `./stories/${storyName}/story.js`;
+
+    let playing = false;
+    let lastTime = 0;
+    let currentTime = 0;
+    let speed = 1;
+    let animationId = null;
+    let storyModule = null;
+    let DUR = 0;
+
+    const timeEl = document.getElementById('time');
+    const durEl = document.getElementById('dur');
+    const frameEl = document.getElementById('frame');
+    const scrubEl = document.getElementById('scrub');
+    const speedEl = document.getElementById('speed');
+
+    async function init() {
+      try {
+        storyModule = await import(storyPath);
+        DUR = storyModule.DUR || 10;
+        durEl.textContent = DUR.toFixed(1);
+        scrubEl.max = DUR;
+        await loadStory(storyModule.default || storyModule);
+        console.log('Story loaded:', storyName);
+        window.storyLoaded = true;
+      } catch (e) {
+        console.error('Failed to load story:', e);
+      }
+    }
+
+    function animate(time) {
+      if (!playing) return;
+      const dt = (time - lastTime) / 1000 * speed;
+      lastTime = time;
+      currentTime = Math.min(currentTime + dt, DUR);
+      if (currentTime >= DUR) {
+        currentTime = 0;
+      }
+      render(currentTime);
+      updateUI();
+      animationId = requestAnimationFrame(animate);
+    }
+
+    function updateUI() {
+      timeEl.textContent = currentTime.toFixed(2);
+      frameEl.textContent = Math.floor(currentTime * 30);
+      scrubEl.value = currentTime;
+    }
+
+    document.getElementById('play').onclick = () => {
+      if (!playing) {
+        playing = true;
+        lastTime = performance.now();
+        animationId = requestAnimationFrame(animate);
+      }
+    };
+    document.getElementById('pause').onclick = () => {
+      playing = false;
+      if (animationId) cancelAnimationFrame(animationId);
+    };
+    document.getElementById('restart').onclick = () => {
+      currentTime = 0;
+      render(0);
+      updateUI();
+    };
+    document.getElementById('scrub').oninput = (e) => {
+      currentTime = parseFloat(e.target.value);
+      render(currentTime);
+      updateUI();
+    };
+    document.getElementById('slower').onclick = () => {
+      speed = Math.max(0.1, speed - 0.1);
+      speedEl.textContent = speed.toFixed(1) + 'x';
+    };
+    document.getElementById('faster').onclick = () => {
+      speed = Math.min(4, speed + 0.1);
+      speedEl.textContent = speed.toFixed(1) + 'x';
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        playing ? document.getElementById('pause').click() : document.getElementById('play').click();
+      } else if (e.code === 'ArrowLeft') {
+        currentTime = Math.max(0, currentTime - 1/30);
+        render(currentTime);
+        updateUI();
+      } else if (e.code === 'ArrowRight') {
+        currentTime = Math.min(DUR, currentTime + 1/30);
+        render(currentTime);
+        updateUI();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

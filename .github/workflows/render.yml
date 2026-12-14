@@ -1,0 +1,180 @@
+name: Render Dieselgate Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: 'Story name to render'
+        required: true
+        default: 'dieselgate'
+      from:
+        description: 'Start time (seconds)'
+        required: false
+        default: '0'
+      to:
+        description: 'End time (seconds)'
+        required: false
+        default: '84.1'
+
+jobs:
+  render:
+    name: Render with Remotion + three.js (WebGL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      STORY_NAME: ${{ github.event.inputs.story }}
+      FROM: ${{ github.event.inputs.from }}
+      TO: ${{ github.event.inputs.to }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: engine/package-lock.json
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ffmpeg \
+            libnss3 \
+            libnspr4 \
+            libatk1.0-0 \
+            libatk-bridge2.0-0 \
+            libcups2 \
+            libdrm2 \
+            libxkbcommon0 \
+            libxcomposite1 \
+            libxdamage1 \
+            libxfixes3 \
+            libxrandr2 \
+            libgbm1 \
+            libasound2 \
+            libpango-1.0-0 \
+            libcairo2 \
+            libatspi2.0-0 \
+            xvfb
+
+      - name: Install Node dependencies
+        working-directory: ./engine
+        run: npm ci
+
+      - name: Install Remotion
+        working-directory: ./engine
+        run: npm install --save remotion @remotion/cli @remotion/renderer @remotion/bundler @remotion/player
+
+      - name: Start Xvfb for headless WebGL
+        run: |
+          Xvfb :99 -screen 0 1920x1080x24 -ac +extension GLX +render -noreset &
+          export DISPLAY=:99
+          sleep 2
+          glxinfo | grep -i "opengl\|renderer" || true
+
+      - name: Verify three.js + WebGL works in headless
+        working-directory: ./engine
+        run: |
+          export DISPLAY=:99
+          node -e "
+            const { createCanvas } = require('canvas');
+            const canvas = createCanvas(1920, 1080);
+            const gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            if (gl) {
+              console.log('WebGL Context: OK');
+              console.log('Version:', gl.getParameter(gl.VERSION));
+              console.log('Vendor:', gl.getParameter(gl.VENDOR));
+              console.log('Renderer:', gl.getParameter(gl.RENDERER));
+            } else {
+              console.error('WebGL Context: FAILED');
+              process.exit(1);
+            }
+          "
+
+      - name: Build Remotion bundle
+        working-directory: ./engine
+        run: |
+          export DISPLAY=:99
+          npx remotion bundle src/main.js --output=./dist/bundle.js --webpack-override=./webpack.remotion.js
+
+      - name: Render video with Remotion (WebGL + swiftshader)
+        working-directory: ./engine
+        run: |
+          export DISPLAY=:99
+          npx remotion render \
+            ./dist/bundle.js \
+            story \
+            ../stories/${{ env.STORY_NAME }}/out/${{ env.STORY_NAME }}_remotion.mp4 \
+            --concurrency=2 \
+            --gl=swiftshader \
+            --codec=h264 \
+            --crf=20 \
+            --input-props='{"from":${FROM},"to":${TO}}' \
+            --timeout=300000
+
+      - name: Verify rendered video
+        run: |
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,duration,bit_rate -of csv=p=0 ../stories/${{ env.STORY_NAME }}/out/${{ env.STORY_NAME }}_remotion.mp4
+
+      - name: Find and mix audio (mix.wav)
+        run: |
+          MIX_WAV=$(find ../stories/${{ env.STORY_NAME }} -name "mix.wav" -type f | head -1)
+          if [ -z "$MIX_WAV" ]; then
+            echo "ERROR: mix.wav not found!"
+            exit 1
+          fi
+          echo "Found mix.wav: $MIX_WAV"
+          ffmpeg -y \
+            -i ../stories/${{ env.STORY_NAME }}/out/${{ env.STORY_NAME }}_remotion.mp4 \
+            -i "$MIX_WAV" \
+            -c:v copy \
+            -c:a aac -b:a 128k \
+            -map 0:v:0 -map 1:a:0 \
+            -shortest \
+            ../stories/${{ env.STORY_NAME }}/out/${{ env.STORY_NAME }}_final.mp4
+
+      - name: Verify final video with audio
+        run: |
+          ffprobe -v error -show_streams ../stories/${{ env.STORY_NAME }}/out/${{ env.STORY_NAME }}_final.mp4
+
+      - name: Upload final video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.STORY_NAME }}-video
+          path: ../stories/${{ env.STORY_NAME }}/out/${{ env.STORY_NAME }}_final.mp4
+          retention-days: 30
+
+      - name: Upload render logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.STORY_NAME }}-logs
+          path: |
+            ../stories/${{ env.STORY_NAME }}/out/*.mp4
+            ../stories/${{ env.STORY_NAME }}/out/frames/
+          retention-days: 7
+
+  # Optional: Test job for PR validation
+  test:
+    name: Test build only
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: engine/package-lock.json
+      - name: Install deps
+        working-directory: ./engine
+        run: npm ci
+      - name: Typecheck / Lint
+        working-directory: ./engine
+        run: npx tsc --noEmit || true

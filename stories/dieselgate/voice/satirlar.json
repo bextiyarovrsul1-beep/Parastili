@@ -1,0 +1,23 @@
+[
+  { "id": "L01", "kim": "anlatıcı", "text": "Yirmi beş Eylül yirmi on beş, EPA bir mektup yayınlar." },
+  { "id": "L02", "kim": "anlatıcı", "text": "Volkswagen, dizel araçlarına hile yazılımı yerleştirmiş." },
+  { "id": "L03", "kim": "anlatıcı", "text": "Testte temiz görünüyorlardı. Yolda ise zehirlik saçıyorlardı." },
+  { "id": "L04", "kim": "anlatıcı", "text": "On bir milyon araç. Tek bir hile. Dünyayı salladı." },
+  { "id": "L05", "kim": "anlatıcı", "text": "Wolfsburg'ta gece ansızın aydınlandı. Yönetim panikle toplanmış." },
+  { "id": "L06", "kim": "anlatıcı", "text": "Haber kanalları 'Breaking News' çubuğu çıkardı." },
+  { "id": "L07", "kim": "anlatıcı", "text": "On bir milyon. Rakam inandırıcı değildi ama gerçektir." },
+  { "id": "L08", "kim": "mühendis", "text": "Direksiyon durduğunda kod uyandı. Test modu dedik." },
+  { "id": "L09", "kim": "yönetici", "text": "Kim bilecek ki? Yoldayken kapatıyorduk." },
+  { "id": "L10", "kim": "mühendis", "text": "EPA buldu. Artık herkes bilecek." },
+  { "id": "L11", "kim": "yönetici", "text": "O zaman faturaları öderiz. Ne kadar?" },
+  { "id": "L12", "kim": "anlatıcı", "text": "On dört virgül yedi milyar dolar. İlk uzlaşma sadece." },
+  { "id": "L13", "kim": "anlatıcı", "text": "Güven, bir gecede yandı. Volkswagen artık eskisi gibi değildi." },
+  { "id": "L14", "kim": "anlatıcı", "text": "Bölüm bir: Hilenin motoru. EA189. Dört silindir. Bir sır." },
+  { "id": "L15", "kim": "anlatıcı", "text": "Direksiyon durduğunda uyandı. Test modu aktif." },
+  { "id": "L16", "kim": "anlatıcı", "text": "Yolda uyudu. Zehir saçtı. NOx sınırın kırk katı." },
+  { "id": "L17", "kim": "anlatıcı", "text": "Bölüm iki: Fatura. Mahkeme, mühür, imza." },
+  { "id": "L18", "kim": "hakim", "text": "Volkswagen AG, yirmi beş milyar dolar ceza." },
+  { "id": "L19", "kim": "avukat", "text": "Sayın hakim, toplam maliyet otuz milyarı buldu." },
+  { "id": "L20", "kim": "anlatıcı", "text": "Para hikâyesi bitmedi. Sadece motora hile yapmış değillerdi." },
+  { "id": "L21", "kim": "anlatıcı", "text": "Güvene de hile yapmışlardı." }
+]

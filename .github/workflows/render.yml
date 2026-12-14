@@ -68,7 +68,7 @@ jobs:
 
       - name: Install Node dependencies
         working-directory: ./engine
-        run: npm ci
+        run: npm install
 
       - name: Install Remotion
         working-directory: ./engine
